@@ -91,7 +91,8 @@ HTML = """
                 <button name="cmd" value="VU">🔊 Volume +</button>
                 <button name="cmd" value="VD">🔉 Volume -</button>
                 <button name="cmd" value="MO">Mute</button>
-                <button name="cmd" value="MF">Unmute</button>
+                <button name="cmd" value="MF">Unmute</button> <br>
+                <input type="text" name="vol" value="0">
             </div>
             <div>
                 <h2> Input select </h2>
@@ -143,6 +144,17 @@ def send_command(command):
     except Exception as e:
         return str(e)
 
+def send_iterate_command(command, j):
+    try:
+        tn = telnetlib.Telnet(HOST, PORT)
+        for i in range(j):
+            tn.write((command + "\r").encode('ascii'))
+        response = tn.read_until(b"\r", timeout=TIMEOUT)
+        tn.close()
+        return response.decode('ascii', errors='ignore')
+    except Exception as e:
+        return str(e)
+
 def get_status(arg):
     if arg == "VOL":
         vol = send_command("?V")
@@ -160,6 +172,11 @@ def index():
         cmd = request.form.get("cmd")
         if cmd:
             response = send_command(cmd)
+        vol = int(request.form.get("vol"))
+        if vol > 0:
+            response = send_iterate_command("VU", vol)
+        if vol < 0:
+            response = send_iterate_command("VD", (0-vol))
     return render_template_string(HTML, response=response, volume=get_status("VOL"))
 
 
